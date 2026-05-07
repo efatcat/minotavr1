@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Minotavr — Лабиринт Минотавра</title>
+    <!-- Google Fonts: Unbounded -->
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #0a0a12;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Unbounded', 'Courier New', monospace;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a12;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            background: #0f121c;
+            box-shadow: 0 0 0 2px rgba(255,200,100,0.15), 0 20px 35px rgba(0,0,0,0.6);
+            cursor: none;
+            max-width: 100vw;
+            max-height: 100vh;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
+
+        /* Панель управления со шрифтом Unbounded */
+        .info {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background: rgba(8, 12, 24, 0.88);
+            backdrop-filter: blur(10px);
+            padding: 10px 18px;
+            border-radius: 60px;
+            border: 1px solid rgba(255,215,150,0.35);
+            color: #f0eedd;
+            font-family: 'Unbounded', monospace;
+            z-index: 20;
+            flex-wrap: wrap;
+            pointer-events: auto;
+        }
+
+        .timer {
+            background: #1e2a3a;
+            padding: 4px 12px;
+            border-radius: 32px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #f3c26b;
+            letter-spacing: 2px;
+            box-shadow: inset 0 0 2px #00000044, 0 0 6px #f3c26b88;
+            font-family: 'Unbounded', monospace;
+        }
+
+        .status {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            background: #000000aa;
+            padding: 4px 12px;
+            border-radius: 50px;
+            backdrop-filter: blur(4px);
+            font-weight: 600;
+        }
+
+        .level-badge {
+            background: #2a3f4f;
+            padding: 4px 12px;
+            border-radius: 32px;
+            font-weight: bold;
+            font-size: 0.75rem;
+            box-shadow: inset 0 1px 0 #ffffff22, 0 2px 4px #00000033;
+        }
+
+        .restart-btn, .remap-btn, .skin-select, .level-select {
+            pointer-events: auto;
+            background: #2a3f4fcc;
+            border: none;
+            font-family: 'Unbounded', monospace;
+            font-weight: 600;
+            font-size: 0.65rem;
+            padding: 4px 12px;
+            border-radius: 60px;
+            color: #faf9ff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+        }
+        .remap-btn { background: #3a2f5fcc; }
+        .remap-btn:hover { background: #5a4f8f; transform: scale(0.96); }
+        .restart-btn:hover, .skin-select:hover, .level-select:hover {
+            background: #4a6f8f;
+            transform: scale(0.96);
+        }
+        .controls-hint {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #00000077;
+            font-size: 0.65rem;
+            padding: 5px 12px;
+            border-radius: 20px;
+            color: #ddd;
+            pointer-events: none;
+            font-family: 'Unbounded', monospace;
+            backdrop-filter: blur(4px);
+            z-index: 20;
+            font-weight: 400;
+        }
+        .game-title {
+            position: fixed;
+            top: 18px;
+            left: 20px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            font-family: 'Unbounded', monospace;
+            color: #ecd9b4;
+            text-shadow: 0 0 8px #aa6f2c;
+            background: rgba(0,0,0,0.45);
+            padding: 5px 16px;
+            border-radius: 40px;
+            backdrop-filter: blur(6px);
+            z-index: 20;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+
+        @media (max-width: 800px) {
+            .info { font-size: 0.5rem; gap: 6px; padding: 6px 12px; bottom: 12px; left: 12px; right: 12px; }
+            .timer { font-size: 0.7rem; padding: 2px 8px; }
+            .restart-btn, .remap-btn, .skin-select, .level-select { font-size: 0.5rem; padding: 2px 8px; }
+            .controls-hint { font-size: 0.45rem; bottom: 12px; right: 12px; }
+            .game-title { font-size: 1rem; top: 10px; left: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <canvas id="gameCanvas"></canvas>
+</div>
+<div class="game-title">🐂 MINOTAVR</div>
+<div class="info">
+    <span class="level-badge" id="levelLabel">🌿 УРОВЕНЬ 1</span>
+    <span class="status" id="gameStatus">⚡ В ДВИЖЕНИИ</span>
+    <span class="timer" id="timerDisplay">01:00</span>
+    <select id="skinSelect" class="skin-select">
+        <option value="default">⚪ Точка</option>
+        <option value="star">⭐ Звезда</option>
+        <option value="diamond">💎 Алмаз</option>
+        <option value="ghost">👻 Призрак</option>
+    </select>
+    <select id="levelSelect" class="level-select">
+        <option value="1">🌿 Уровень 1 (Простой)</option>
+        <option value="2">🔥 Уровень 2 (Сложный)</option>
+        <option value="3">💀 Уровень 3 (Кошмар)</option>
+        <option value="4">👹 Семь кругов ада (100x100)</option>
+    </select>
+    <button class="remap-btn" id="remapButton">🗺️ Сброс карты</button>
+    <button class="restart-btn" id="restartButton">⟳ РЕСТАРТ</button>
+</div>
+<div class="controls-hint">
+    ← ↑ ↓ → &nbsp;&nbsp;WASD (зажимай) | Монстр ускорен
+</div>
+
+<script>
+    (function(){
+        const canvas = document.getElementById('gameCanvas');
+        let ctx = canvas.getContext('2d');
+
+        let COLS = 21, ROWS = 15;
+        let cellW, cellH;
+        let walls = [];
+        
+        let player = { x: 1, y: 1 };
+        let monster = { x: 1, y: 1 };
+        let goal = { x: 1, y: 1 };
+        
+        let gameOver = false;
+        let victoryFlag = false;
+        let currentLevel = 1;
+        
+        const flipInterval = 60000;
+        let flipTimer = null;
+        let secondsToFlip = 60;
+        let timerUpdateInterval = null;
+        
+        let monsterMoveInterval = null;
+        let monsterDelay = 500;
+        
+        let moveIntervalId = null;
+        const keysState = {
+            ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
+            w: false, s: false, a: false, d: false
+        };
+        
+        let currentSkin = "default";
+        
+        // ----- НОВАЯ ТЕКСТУРА (Encrypted TBN) -----
+        let wallPattern = null;
+        const textureUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4ISTpTd148kptvl-SGjaSo8s8OezRPqh5EQ&s";
+        function loadWallTexture() {
+            const img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.onload = () => {
+                try {
+                    wallPattern = ctx.createPattern(img, "repeat");
+                    drawGame();
+                } catch(e) { console.warn("pattern error", e); }
+            };
+            img.onerror = () => { console.warn("текстура не загружена, использую сплошной цвет"); };
+            img.src = textureUrl;
+        }
+        
+        // ---------- BFS ДЛЯ ПРОВЕРКИ СВЯЗНОСТИ ----------
+        function isReachable(start, target, grid, cols, rows) {
+            if (!grid[start.y] || !grid[target.y]) return false;
+            if (grid[start.y][start.x]) return false;
+            if (grid[target.y][target.x]) return false;
+            const queue = [{x: start.x, y: start.y}];
+            const visited = Array(rows).fill().map(()=>Array(cols).fill(false));
+            visited[start.y][start.x] = true;
+            const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+            while(queue.length) {
+                const {x,y} = queue.shift();
+                if(x===target.x && y===target.y) return true;
+                for(let [dx,dy] of dirs) {
+                    const nx=x+dx, ny=y+dy;
+                    if(nx>=0 && nx<cols && ny>=0 && ny<rows && !grid[ny][nx] && !visited[ny][nx]) {
+                        visited[ny][nx]=true;
+                        queue.push({x:nx, y:ny});
+                    }
+                }
+            }
+            return false;
+        }
+        
+        // ---------- ГЕНЕРАЦИЯ ИДЕАЛЬНОГО ЛАБИРИНТА (Recursive Backtracking) ----------
+        function generatePerfectMaze(cols, rows, start, target, monsterPos) {
+            let grid = Array(rows).fill().map(()=>Array(cols).fill(true));
+            grid[start.y][start.x] = false;
+            const wallsList = [];
+            
+            function addWalls(x,y) {
+                const dirs = [[0,-2,0,-1],[0,2,0,1],[-2,0,-1,0],[2,0,1,0]];
+                for(let [dx,dy, wx, wy] of dirs) {
+                    const nx = x+dx;
+                    const ny = y+dy;
+                    if(nx>0 && nx<cols-1 && ny>0 && ny<rows-1 && grid[ny][nx] === true) {
+                        wallsList.push({x: x+wx, y: y+wy, nx, ny});
+                    }
+                }
+            }
+            addWalls(start.x, start.y);
+            
+            while(wallsList.length) {
+                const rand = Math.floor(Math.random() * wallsList.length);
+                const wall = wallsList[rand];
+                const {x: wallX, y: wallY, nx, ny} = wall;
+                if(grid[ny][nx] === true) {
+                    grid[wallY][wallX] = false;
+                    grid[ny][nx] = false;
+                    addWalls(nx, ny);
+                }
+                wallsList.splice(rand,1);
+            }
+            // границы
+            for(let i=0;i<rows;i++) grid[i][0] = grid[i][cols-1] = true;
+            for(let j=0;j<cols;j++) grid[0][j] = grid[rows-1][j] = true;
+            grid[target.y][target.x] = false;
+            grid[monsterPos.y][monsterPos.x] = false;
+            grid[start.y][start.x] = false;
+            return grid;
+        }
+        
+        // Добавление сложности (тупики, извилистость)
+        function addComplexity(grid, level, cols, rows, start, target, monsterPos) {
+            if(level < 2) return grid;
+            
+            let attempts = (level === 2) ? 50 : (level === 3 ? 100 : 300);
+            for(let a=0; a<attempts; a++) {
+                const x = 1 + Math.floor(Math.random() * (cols-2));
+                const y = 1 + Math.floor(Math.random() * (rows-2));
+                if(grid[y][x] === false) {
+                    if(!(x===start.x && y===start.y) && !(x===target.x && y===target.y) && !(x===monsterPos.x && y===monsterPos.y)) {
+                        grid[y][x] = true;
+                        if(!isReachable(start, target, grid, cols, rows) || !isReachable(monsterPos, start, grid, cols, rows)) {
+                            grid[y][x] = false;
+                        }
+                    }
+                }
+            }
+            
+            if(level >= 3) {
+                let extraTunnels = (level === 3) ? 20 : 80;
+                for(let i=0; i<extraTunnels; i++) {
+                    let laneX = 2 + Math.floor(Math.random() * (cols-4));
+                    let laneY = 2 + Math.floor(Math.random() * (rows-4));
+                    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+                    const dir = dirs[Math.floor(Math.random()*dirs.length)];
+                    let len = 4 + Math.floor(Math.random()*8);
+                    let cx = laneX, cy = laneY;
+                    let added = 0;
+                    for(let step=0; step<len && added<5; step++) {
+                        if(cx>1 && cx<cols-2 && cy>1 && cy<rows-2 && !(cx===start.x && cy===start.y) && !(cx===target.x && cy===target.y) && !(cx===monsterPos.x && cy===monsterPos.y)) {
+                            if(grid[cy][cx] === true) {
+                                grid[cy][cx] = false;
+                                added++;
+                            }
+                        }
+                        cx += dir[0];
+                        cy += dir[1];
+                        if(cx<1 || cx>=cols-1 || cy<1 || cy>=rows-1) break;
+                    }
+                }
+            }
+            return grid;
+        }
+        
+        function generateHellMaze(cols, rows, start, target, monsterPos) {
+            let grid = generatePerfectMaze(cols, rows, start, target, monsterPos);
+            for(let i=0;i<600;i++) {
+                const x = 1 + Math.floor(Math.random() * (cols-2));
+                const y = 1 + Math.floor(Math.random() * (rows-2));
+                if(grid[y][x] === false && !(x===start.x && y===start.y) && !(x===target.x && y===target.y) && !(x===monsterPos.x && y===monsterPos.y)) {
+                    grid[y][x] = true;
+                    if(!isReachable(start, target, grid, cols, rows) || !isReachable(monsterPos, start, grid, cols, rows)) {
+                        grid[y][x] = false;
+                    }
+                }
+            }
+            for(let t=0; t<150; t++) {
+                let x = 2 + Math.floor(Math.random() * (cols-4));
+                let y = 2 + Math.floor(Math.random() * (rows-4));
+                const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+                const dir = dirs[Math.floor(Math.random()*dirs.length)];
+                let len = 5 + Math.floor(Math.random()*18);
+                for(let step=0; step<len; step++) {
+                    if(x>1 && x<cols-2 && y>1 && y<rows-2 && !(x===start.x && y===start.y) && !(x===target.x && y===target.y)) {
+                        if(grid[y][x] === true) grid[y][x] = false;
+                    }
+                    x += dir[0];
+                    y += dir[1];
+                    if(x<1 || x>=cols-1 || y<1 || y>=rows-1) break;
+                }
+            }
+            return grid;
+        }
+        
+        function buildGuaranteedMaze(level, cols, rows, start, target, monsterPos) {
+            let grid;
+            if(level === 4) {
+                grid = generateHellMaze(cols, rows, start, target, monsterPos);
+            } else {
+                grid = generatePerfectMaze(cols, rows, start, target, monsterPos);
+                grid = addComplexity(grid, level, cols, rows, start, target, monsterPos);
+            }
+            if(!isReachable(start, target, grid, cols, rows)) {
+                grid = generatePerfectMaze(cols, rows, start, target, monsterPos);
+            }
+            if(!isReachable(monsterPos, start, grid, cols, rows)) {
+                outer: for(let dy=-1; dy<=1; dy++) {
+                    for(let dx=-1; dx<=1; dx++) {
+                        let nx = monsterPos.x+dx, ny = monsterPos.y+dy;
+                        if(nx>0 && nx<cols-1 && ny>0 && ny<rows-1 && grid[ny][nx] === true) {
+                            grid[ny][nx] = false;
+                            break outer;
+                        }
+                    }
+                }
+            }
+            return grid;
+        }
+        
+        // настройки уровней и скорости монстра (в 2 раза медленнее на простом, ускорение на сложных)
+        function getLevelSettings(level) {
+            let baseDelay = 500;
+            if(level === 1) return { cols: 21, rows: 15, delay: baseDelay * 2.0 };   // медленнее в 2 раза
+            if(level === 2) return { cols: 25, rows: 19, delay: baseDelay / 1.5 };   // быстрее на 50%
+            if(level === 3) return { cols: 29, rows: 23, delay: baseDelay / 1.5 };
+            return { cols: 100, rows: 100, delay: baseDelay / 1.8 };                  // ад, быстрый монстр
+        }
+        
+        function restartGame() {
+            if(monsterMoveInterval) clearInterval(monsterMoveInterval);
+            if(flipTimer) clearTimeout(flipTimer);
+            if(timerUpdateInterval) clearInterval(timerUpdateInterval);
+            if(moveIntervalId) { clearInterval(moveIntervalId); moveIntervalId = null; }
+            for(let k in keysState) keysState[k] = false;
+            
+            const settings = getLevelSettings(currentLevel);
+            COLS = settings.cols;
+            ROWS = settings.rows;
+            monsterDelay = settings.delay;
+            
+            player = { x: 1, y: 1 };
+            monster = { x: COLS-2, y: ROWS-2 };
+            goal = { x: COLS-2, y: 1 };
+            
+            walls = buildGuaranteedMaze(currentLevel, COLS, ROWS, player, goal, monster);
+            
+            gameOver = false;
+            victoryFlag = false;
+            document.getElementById('gameStatus').innerHTML = '⚡ В ДВИЖЕНИИ';
+            document.getElementById('gameStatus').style.color = "#eef4ff";
+            
+            let levelName = "";
+            if(currentLevel === 1) levelName = "🌿 УРОВЕНЬ 1 (Простой)";
+            else if(currentLevel === 2) levelName = "🔥 УРОВЕНЬ 2 (Сложный)";
+            else if(currentLevel === 3) levelName = "💀 УРОВЕНЬ 3 (Кошмар)";
+            else levelName = "👹 СЕМЬ КРУГОВ АДА (100x100)";
+            document.getElementById('levelLabel').innerHTML = levelName;
+            
+            monsterMoveInterval = setInterval(() => moveMonster(), monsterDelay);
+            resetFlipCountdown();
+            resizeCanvas();
+            drawGame();
+        }
+        
+        function remapOnly() {
+            if(monsterMoveInterval) clearInterval(monsterMoveInterval);
+            if(flipTimer) clearTimeout(flipTimer);
+            if(timerUpdateInterval) clearInterval(timerUpdateInterval);
+            
+            const settings = getLevelSettings(currentLevel);
+            COLS = settings.cols; ROWS = settings.rows; monsterDelay = settings.delay;
+            player = { x: 1, y: 1 };
+            monster = { x: COLS-2, y: ROWS-2 };
+            goal = { x: COLS-2, y: 1 };
+            walls = buildGuaranteedMaze(currentLevel, COLS, ROWS, player, goal, monster);
+            
+            gameOver = false;
+            victoryFlag = false;
+            document.getElementById('gameStatus').innerHTML = '⚡ В ДВИЖЕНИИ';
+            
+            monsterMoveInterval = setInterval(() => moveMonster(), monsterDelay);
+            resetFlipCountdown();
+            resizeCanvas();
+            drawGame();
+        }
+        
+        // ---------- ПЕРЕВОРОТ ----------
+        function flipMaze() {
+            if(gameOver || victoryFlag) return;
+            const newWalls = Array(ROWS).fill().map(()=>Array(COLS).fill(false));
+            for(let i=0;i<ROWS;i++) for(let j=0;j<COLS;j++) newWalls[i][j] = walls[ROWS-1-i][COLS-1-j];
+            walls = newWalls;
+            
+            const flipPos = (p) => ({ x: COLS-1-p.x, y: ROWS-1-p.y });
+            let newP = flipPos(player);
+            let newM = flipPos(monster);
+            let newG = flipPos(goal);
+            
+            const safeSet = (ent, nx, ny) => {
+                ent.x = nx; ent.y = ny;
+                if(walls[ent.y][ent.x]) {
+                    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
+                        let fx=ent.x+dx, fy=ent.y+dy;
+                        if(fx>=0 && fx<COLS && fy>=0 && fy<ROWS && !walls[fy][fx]) {
+                            ent.x=fx; ent.y=fy; return;
+                        }
+                    }
+                }
+            };
+            safeSet(player, newP.x, newP.y);
+            safeSet(monster, newM.x, newM.y);
+            safeSet(goal, newG.x, newG.y);
+            
+            checkVictory();
+            if(!gameOver && !victoryFlag) checkCollision();
+            drawGame();
+            resetFlipCountdown();
+        }
+        
+        // ---------- МОНСТР ----------
+        function moveMonster() {
+            if(gameOver || victoryFlag) return;
+            let queue = [{x: monster.x, y: monster.y}];
+            let visited = Array(ROWS).fill().map(()=>Array(COLS).fill(false));
+            visited[monster.y][monster.x] = true;
+            let parent = new Map();
+            const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+            let found = false, targetDir = null;
+            let maxIter = (COLS * ROWS > 5000) ? 3000 : 100000;
+            let iter = 0;
+            
+            while(queue.length && !found && iter < maxIter) {
+                iter++;
+                const {x,y} = queue.shift();
+                if(x===player.x && y===player.y) {
+                    let cx=x, cy=y;
+                    while(parent.has(`${cx},${cy}`)) {
+                        const {px, py, dir} = parent.get(`${cx},${cy}`);
+                        if(px===monster.x && py===monster.y) {
+                            targetDir = dir;
+                            found = true;
+                            break;
+                        }
+                        cx=px; cy=py;
+                    }
+                    break;
+                }
+                for(let [dx,dy] of dirs) {
+                    const nx=x+dx, ny=y+dy;
+                    if(nx>=0 && nx<COLS && ny>=0 && ny<ROWS && !walls[ny][nx] && !visited[ny][nx]) {
+                        visited[ny][nx]=true;
+                        parent.set(`${nx},${ny}`, {px:x, py:y, dir:{dx,dy}});
+                        queue.push({x:nx, y:ny});
+                    }
+                }
+            }
+            
+            if(targetDir) {
+                const nx = monster.x + targetDir.dx;
+                const ny = monster.y + targetDir.dy;
+                if(!walls[ny][nx]) { monster.x = nx; monster.y = ny; }
+            } else {
+                let best = null;
+                let bestDist = Infinity;
+                for(let [dx,dy] of dirs) {
+                    const nx = monster.x+dx, ny = monster.y+dy;
+                    if(nx>=0 && nx<COLS && ny>=0 && ny<ROWS && !walls[ny][nx]) {
+                        const dist = Math.abs(nx - player.x) + Math.abs(ny - player.y);
+                        if(dist < bestDist) { bestDist = dist; best = {dx,dy}; }
+                    }
+                }
+                if(best) {
+                    const nx = monster.x + best.dx;
+                    const ny = monster.y + best.dy;
+                    if(!walls[ny][nx]) { monster.x = nx; monster.y = ny; }
+                }
+            }
+            checkCollision();
+            drawGame();
+        }
+        
+        function checkCollision() {
+            if(gameOver || victoryFlag) return;
+            if(player.x === monster.x && player.y === monster.y) {
+                gameOver = true; victoryFlag = false;
+                document.getElementById('gameStatus').innerHTML = '💀 ПОРАЖЕНИЕ';
+                document.getElementById('gameStatus').style.color = "#ff9570";
+                clearIntervals();
+                if(moveIntervalId) clearInterval(moveIntervalId);
+                drawGame();
+            }
+        }
+        
+        function checkVictory() {
+            if(gameOver) return;
+            if(player.x === goal.x && player.y === goal.y) {
+                gameOver = true; victoryFlag = true;
+                document.getElementById('gameStatus').innerHTML = '✨ ПОБЕДА ✨';
+                document.getElementById('gameStatus').style.color = "#b9f6ca";
+                clearIntervals();
+                if(moveIntervalId) clearInterval(moveIntervalId);
+                drawGame();
+            }
+        }
+        
+        function tryMovePlayer(dx, dy) {
+            if(gameOver || victoryFlag) return false;
+            const nx = player.x + dx;
+            const ny = player.y + dy;
+            if(nx>=0 && nx<COLS && ny>=0 && ny<ROWS && !walls[ny][nx]) {
+                player.x = nx; player.y = ny;
+                drawGame();
+                checkVictory();
+                if(!gameOver && !victoryFlag) checkCollision();
+                return true;
+            }
+            return false;
+        }
+        
+        function getCurrentDirection() {
+            let up = keysState.ArrowUp || keysState.w;
+            let down = keysState.ArrowDown || keysState.s;
+            let left = keysState.ArrowLeft || keysState.a;
+            let right = keysState.ArrowRight || keysState.d;
+            if(up && down) up = down = false;
+            if(left && right) left = right = false;
+            let dx = 0, dy = 0;
+            if(left) dx = -1;
+            else if(right) dx = 1;
+            if(up) dy = -1;
+            else if(down) dy = 1;
+            return (dx !== 0 || dy !== 0) ? {dx, dy} : null;
+        }
+        
+        function onMoveTick() {
+            if(gameOver || victoryFlag) {
+                if(moveIntervalId) { clearInterval(moveIntervalId); moveIntervalId = null; }
+                return;
+            }
+            const dir = getCurrentDirection();
+            if(dir) tryMovePlayer(dir.dx, dir.dy);
+        }
+        
+        function updateMovementRepeat() {
+            if(gameOver || victoryFlag) {
+                if(moveIntervalId) { clearInterval(moveIntervalId); moveIntervalId = null; }
+                return;
+            }
+            const dir = getCurrentDirection();
+            if(dir) {
+                if(!moveIntervalId) {
+                    tryMovePlayer(dir.dx, dir.dy);
+                    moveIntervalId = setInterval(onMoveTick, 70);
+                }
+            } else if(moveIntervalId) {
+                clearInterval(moveIntervalId);
+                moveIntervalId = null;
+            }
+        }
+        
+        function handleKeyDown(e) {
+            const key = e.key;
+            if(keysState.hasOwnProperty(key)) {
+                e.preventDefault();
+                if(!keysState[key]) { keysState[key] = true; updateMovementRepeat(); }
+            }
+            if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','s','a','d'].includes(key)) e.preventDefault();
+        }
+        
+        function handleKeyUp(e) {
+            const key = e.key;
+            if(keysState.hasOwnProperty(key)) {
+                e.preventDefault();
+                if(keysState[key]) { keysState[key] = false; updateMovementRepeat(); }
+            }
+        }
+        
+        function resetFlipCountdown() {
+            if(flipTimer) clearTimeout(flipTimer);
+            if(timerUpdateInterval) clearInterval(timerUpdateInterval);
+            secondsToFlip = 60;
+            updateTimerDisplay();
+            timerUpdateInterval = setInterval(() => {
+                if(gameOver || victoryFlag) return;
+                if(secondsToFlip > 0) { secondsToFlip--; updateTimerDisplay(); }
+            }, 1000);
+            flipTimer = setTimeout(() => {
+                if(!gameOver && !victoryFlag) { flipMaze(); resetFlipCountdown(); }
+            }, flipInterval);
+        }
+        
+        function updateTimerDisplay() {
+            const mins = Math.floor(secondsToFlip / 60);
+            const secs = secondsToFlip % 60;
+            document.getElementById('timerDisplay').innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+        }
+        
+        function clearIntervals() {
+            if(monsterMoveInterval) clearInterval(monsterMoveInterval);
+            if(flipTimer) clearTimeout(flipTimer);
+            if(timerUpdateInterval) clearInterval(timerUpdateInterval);
+        }
+        
+        // Отрисовка с ТЕКСТУРОЙ (Encrypted)
+        function drawGame() {
+            if(!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for(let row=0; row<ROWS; row++) {
+                for(let col=0; col<COLS; col++) {
+                    if(walls[row][col]) {
+                        if(wallPattern) {
+                            ctx.fillStyle = wallPattern;
+                            ctx.fillRect(col*cellW, row*cellH, cellW, cellH);
+                        } else {
+                            ctx.fillStyle = "#1e2f3f";
+                            ctx.fillRect(col*cellW, row*cellH, cellW, cellH);
+                            ctx.fillStyle = "#2a404f";
+                            ctx.fillRect(col*cellW+1, row*cellH+1, cellW-2, cellH-2);
+                        }
+                    } else {
+                        ctx.fillStyle = "#11161f";
+                        ctx.fillRect(col*cellW, row*cellH, cellW, cellH);
+                        ctx.fillStyle = "#19212b";
+                        ctx.fillRect(col*cellW+1, row*cellH+1, cellW-2, cellH-2);
+                    }
+                }
+            }
+            // цель
+            ctx.beginPath();
+            ctx.arc(goal.x*cellW + cellW/2, goal.y*cellH + cellH/2, Math.min(cellW,cellH)*0.28, 0, 2*Math.PI);
+            ctx.fillStyle = "#f9e0a0";
+            ctx.shadowBlur = 4; ctx.shadowColor = "#ffcc88";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(goal.x*cellW + cellW/2, goal.y*cellH + cellH/2, Math.min(cellW,cellH)*0.12, 0, 2*Math.PI);
+            ctx.fillStyle = "#fff0b0";
+            ctx.fill();
+            // монстр
+            ctx.shadowBlur = 3; ctx.shadowColor = "#a00030";
+            ctx.fillStyle = "#d63e3e";
+            ctx.fillRect(monster.x*cellW+2, monster.y*cellH+2, cellW-4, cellH-4);
+            ctx.fillStyle = "#ff7060";
+            ctx.fillRect(monster.x*cellW+5, monster.y*cellH+5, cellW-10, cellH-10);
+            if(currentSkin === "ghost") {
+                ctx.fillStyle = "#ffb0b0";
+                ctx.beginPath();
+                ctx.ellipse(monster.x*cellW+cellW/2, monster.y*cellH+cellH/2, cellW*0.25, cellH*0.2, 0, 0, 2*Math.PI);
+                ctx.fill();
+            }
+            // игрок
+            const cx = player.x*cellW + cellW/2, cy = player.y*cellH + cellH/2;
+            const r = Math.min(cellW, cellH)*0.24;
+            ctx.shadowBlur = 5; ctx.shadowColor = "#c0e0ff";
+            if(currentSkin === "default") {
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2*Math.PI);
+                ctx.fillStyle = "#ffffff"; ctx.fill();
+                ctx.beginPath(); ctx.arc(cx, cy, r*0.45, 0, 2*Math.PI);
+                ctx.fillStyle = "#c0f0ff"; ctx.fill();
+            } else if(currentSkin === "star") {
+                ctx.fillStyle = "#ffdd88";
+                for(let i=0;i<5;i++) {
+                    let angle = i*72*Math.PI/180;
+                    let x1 = cx+Math.cos(angle)*r;
+                    let y1 = cy+Math.sin(angle)*r;
+                    let x2 = cx+Math.cos(angle+36*Math.PI/180)*r*0.45;
+                    let y2 = cy+Math.sin(angle+36*Math.PI/180)*r*0.45;
+                    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.fill();
+                }
+            } else if(currentSkin === "diamond") {
+                ctx.fillStyle = "#aaffdd";
+                ctx.beginPath();
+                ctx.moveTo(cx, cy-r);
+                ctx.lineTo(cx+r*0.7, cy);
+                ctx.lineTo(cx, cy+r);
+                ctx.lineTo(cx-r*0.7, cy);
+                ctx.fill();
+            } else if(currentSkin === "ghost") {
+                ctx.fillStyle = "#dcdcff";
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, r*0.8, r, 0, 0, 2*Math.PI);
+                ctx.fill();
+                ctx.fillStyle = "#88aaff";
+                ctx.beginPath();
+                ctx.arc(cx-r*0.3, cy-r*0.2, r*0.2, 0, 2*Math.PI);
+                ctx.arc(cx+r*0.3, cy-r*0.2, r*0.2, 0, 2*Math.PI);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+        }
+        
+        function resizeCanvas() {
+            const maxW = window.innerWidth * 0.96;
+            const maxH = window.innerHeight * 0.86;
+            const ratio = COLS / ROWS;
+            let w = maxW;
+            let h = w / ratio;
+            if(h > maxH) { h = maxH; w = h * ratio; }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            cellW = canvas.width / COLS;
+            cellH = canvas.height / ROWS;
+            drawGame();
+        }
+        
+        function changeSkin() {
+            currentSkin = document.getElementById('skinSelect').value;
+            drawGame();
+        }
+        
+        function changeLevel() {
+            currentLevel = parseInt(document.getElementById('levelSelect').value);
+            restartGame();
+        }
+        
+        // инициализация
+        function init() {
+            loadWallTexture();
+            currentLevel = 1;
+            const settings = getLevelSettings(1);
+            COLS = settings.cols; ROWS = settings.rows; monsterDelay = settings.delay;
+            player = { x: 1, y: 1 };
+            monster = { x: COLS-2, y: ROWS-2 };
+            goal = { x: COLS-2, y: 1 };
+            walls = buildGuaranteedMaze(1, COLS, ROWS, player, goal, monster);
+            gameOver = false; victoryFlag = false;
+            monsterMoveInterval = setInterval(() => moveMonster(), monsterDelay);
+            resetFlipCountdown();
+            
+            document.getElementById('skinSelect').addEventListener('change', changeSkin);
+            document.getElementById('levelSelect').addEventListener('change', changeLevel);
+            document.getElementById('restartButton').addEventListener('click', () => restartGame());
+            document.getElementById('remapButton').addEventListener('click', () => remapOnly());
+            window.addEventListener('resize', () => { resizeCanvas(); drawGame(); });
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+            
+            resizeCanvas();
+            drawGame();
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
